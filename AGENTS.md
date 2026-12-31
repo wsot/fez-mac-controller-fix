@@ -11,6 +11,9 @@ Tracked files map directly inside Steam's `FEZ.app` (`~/Library/Application Supp
 - `Contents/MacOS/gamecontrollerdb.txt` — mapping database from [`mdqinc/SDL_GameControllerDB`](https://github.com/mdqinc/SDL_GameControllerDB)
 - `Contents/MacOS/osx/libSDL2-2.0.0.dylib` — universal (`x86_64` + `arm64`) **patched `sdl2-compat`**
 - `Contents/MacOS/osx/libSDL3.dylib` — universal (`x86_64` + `arm64`) official **SDL3**
+- `src/sdl3_syms.h` — patched `sdl2-compat 2.32.76` symbol table
+- `src/sdl2_compat.c` — patched `sdl2-compat 2.32.76` compatibility layer source
+- `patches/sdl2-compat-2.32.76.patch` — unified diff against upstream `sdl2-compat` `release-2.32.76`
 - `README.md` — end-user installation and revert instructions
 - `AGENTS.md` — this file
 
@@ -147,7 +150,7 @@ Before editing, confirm nothing inside `sdl2_compat.c` calls `SDL_JoystickGetGUI
 
 ## 5. Build & Signing Commands
 
-Direct `clang` build (does not require `cmake`):
+Direct `clang` build (does not require `cmake`). Copy `src/sdl3_syms.h` and `src/sdl2_compat.c` from this repo into an extracted `sdl2-compat 2.32.76` tree (or run `patch -p1 < patches/sdl2-compat-2.32.76.patch` from the root of the `sdl2-compat 2.32.76` source directory):
 
 ```bash
 SDK=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk

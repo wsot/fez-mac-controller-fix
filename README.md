@@ -16,6 +16,8 @@ The folder structure matches the inside of `FEZ.app`:
   - A haptic-to-`SDL3_RumbleJoystick` bridge for FNA 16.11's legacy `SDL_Haptic*` vibration calls (plus a lazy `dlsym` `SteamInput001` bridge for macOS Steam Input vibration)
   - A legacy macOS GUID shim in `SDL_JoystickGetGUID()` so FNA 16.11 recognizes PS4/PS5 (`"4c05c405"`) and PS3 (`"4c056802"`) controllers for PlayStation button prompts (including dynamic glyph refresh when Steam updates a virtual gamepad handle)
 - `Contents/MacOS/gamecontrollerdb.txt` — updated mappings from `SDL_GameControllerDB`
+- `src/sdl3_syms.h`, `src/sdl2_compat.c` — patched `sdl2-compat 2.32.76` source files
+- `patches/sdl2-compat-2.32.76.patch` — unified diff against upstream `sdl2-compat` `release-2.32.76`
 
 ### Installation
 1. Locate FEZ's `MacOS` folder:
