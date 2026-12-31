@@ -11,6 +11,9 @@ Tracked files map directly inside Steam's `FEZ.app` (`~/Library/Application Supp
 - `Contents/MacOS/gamecontrollerdb.txt` — mapping database from [`mdqinc/SDL_GameControllerDB`](https://github.com/mdqinc/SDL_GameControllerDB)
 - `Contents/MacOS/osx/libSDL2-2.0.0.dylib` — universal (`x86_64` + `arm64`) **patched `sdl2-compat`**
 - `Contents/MacOS/osx/libSDL3.dylib` — universal (`x86_64` + `arm64`) official **SDL3**
+- `src/sdl3_syms.h` — patched `sdl2-compat 2.32.76` symbol table
+- `src/sdl2_compat.c` — patched `sdl2-compat 2.32.76` compatibility layer source
+- `patches/sdl2-compat-2.32.76.patch` — unified diff against upstream `sdl2-compat` `release-2.32.76`
 - `README.md` — end-user installation and revert instructions
 - `AGENTS.md` — this file
 
@@ -82,7 +85,9 @@ When upgrading `sdl2-compat`, re-apply both patches below.
    - `CloseHaptic`, `DestroyHapticEffect`, `GetNumHapticAxes`, `GetMaxHapticEffects`, `GetMaxHapticEffectsPlaying`, `OpenHapticFromJoystick`, `PauseHaptic`, `InitHapticRumble`, `PlayHapticRumble`, `StopHapticRumble`, `RunHapticEffect`, `SetHapticAutocenter`, `SetHapticGain`, `StopHapticEffects`, `StopHapticEffect`, `ResumeHaptic`
    - `IsJoystickHaptic`
    - `GetJoystickGUID`
+   - `PumpEvents` (change from `SDL3_SYM_PASSTHROUGH` to plain `SDL3_SYM` so `SDL_PumpEvents()` can call `SteamInputBridge_RunFrame()` and flush deferred dynamic GUID re-add events)
    - *(Keep `OpenHapticFromMouse` as `SDL3_SYM_RENAMED`.)*
+3. Confirm these SDL3 symbols are already present (add if missing in a newer `sdl2-compat`): `GetGamepadSteamHandle`, `GetGamepadFromID`, `GetGamepadPlayerIndex`, `GetJoystickPlayerIndex`, `GetJoystickVendorForID`, `GetJoystickProductForID`, `GetHint`, `SetHint`.
 
 ### `src/sdl2_compat.c`
 Before editing, confirm nothing inside `sdl2_compat.c` calls `SDL_JoystickGetGUID` internally (in `2.32.76`, internal code uses `SDL3_GetJoystickGUIDForID` only). If a newer release adds an internal caller of `SDL_JoystickGetGUID`, change that internal caller to `SDL3_GetJoystickGUID`.
@@ -90,27 +95,44 @@ Before editing, confirm nothing inside `sdl2_compat.c` calls `SDL_JoystickGetGUI
 1. **Patch 1 — Virtual Haptic-to-`SDL3_RumbleJoystick` Bridge:**
    - Static 32-slot pool `g_virtual_haptics[32]` (`struct VirtualRumbleHaptic { SDL2_bool in_use; SDL_Joystick *joystick; Uint16 large_mag; Uint16 small_mag; Uint32 length; }`).
    - Pointer validator `GetVirtualHaptic(SDL_Haptic *h)` checks range `[&g_virtual_haptics[0], &g_virtual_haptics[32])`, exact struct alignment, and `in_use` (never dereferences arbitrary pointers).
-   - `SDL_JoystickIsHaptic(joy)`: returns `SDL2_TRUE` if `SDL3_IsJoystickHaptic(joy)` **or** `SDL3_GetBooleanProperty(SDL3_GetJoystickProperties(joy), SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN, false)`.
-   - `SDL_HapticOpenFromJoystick(joy)`: tries `SDL3_OpenHapticFromJoystick(joy)` first (preserves real ForceFeedback devices), otherwise allocates a slot if `SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN` is true.
+   - `SDL_JoystickIsHaptic(joy)`: returns `SDL2_TRUE` if `SDL3_IsJoystickHaptic(joy)` **or** `IsJoystickRumbleCapable(joy)` (`SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN`, `GetSteamHandleForJoystickID() != 0`, or `IsSteamVirtualGamepadID()`).
+   - `SDL_HapticOpenFromJoystick(joy)`: tries `SDL3_OpenHapticFromJoystick(joy)` first (preserves real ForceFeedback devices), otherwise allocates a slot if `IsJoystickRumbleCapable(joy)` is true (crucial because `FNAPlatform.ProgramInit()` runs **before** `FEZ.exe` calls `SteamAPI.Init()`).
    - `SDL_HapticQuery`: returns `SDL2_HAPTIC_LEFTRIGHT | SDL2_HAPTIC_CUSTOM`.
    - `SDL_HapticNumEffects` / `SDL_HapticNumEffectsPlaying`: return `1`; `SDL_HapticNumAxes`: return `2`.
    - `SDL_HapticEffectSupported`: accepts `SDL2_HAPTIC_LEFTRIGHT` or 2-channel `SDL2_HAPTIC_CUSTOM` with `samples >= 2 && data != NULL`.
    - `SDL_HapticNewEffect` / `SDL_HapticUpdateEffect`: extract `(large_mag, small_mag, length)` and **return `0`** (required by FNA's hardcoded effect ID `0`).
-   - `SDL_HapticRunEffect`: clamps duration `length == 0 || length > 60000` → `60000` and calls `SDL3_RumbleJoystick(v->joystick, v->large_mag, v->small_mag, dur) ? 0 : -1`.
-   - `SDL_HapticStopEffect` / `SDL_HapticStopAll` / `SDL_HapticRumbleStop`: call `SDL3_RumbleJoystick(v->joystick, 0, 0, 0) ? 0 : -1`.
-   - `SDL_HapticClose`: sends `(0, 0, 0)` rumble stop and frees the slot.
-   - `SDL_HapticRumbleSupported`: `SDL2_TRUE`; `SDL_HapticRumbleInit`: `0`; `SDL_HapticRumblePlay`: clamps strength `[0, 1]` and duration to `60000` ms, calls `SDL3_RumbleJoystick(v->joystick, mag, mag, dur) ? 0 : -1`.
+   - `SDL_HapticRunEffect`: clamps duration `length == 0 || length > 60000` → `60000` and calls `ApplyVirtualRumble(v->joystick, v->large_mag, v->small_mag, dur) ? 0 : -1`.
+   - `SDL_HapticStopEffect` / `SDL_HapticStopAll` / `SDL_HapticRumbleStop`: call `ApplyVirtualRumble(v->joystick, 0, 0, 0) ? 0 : -1`.
+   - `SDL_HapticClose`: sends `(0, 0, 0)` rumble stop via `ApplyVirtualRumble` and frees the slot.
+   - `SDL_HapticRumbleSupported`: `SDL2_TRUE`; `SDL_HapticRumbleInit`: `0`; `SDL_HapticRumblePlay`: clamps strength `[0, 1]` and duration to `60000` ms, calls `ApplyVirtualRumble(v->joystick, mag, mag, dur) ? 0 : -1`.
    - `SDL_HapticDestroyEffect` / `Pause` / `Unpause` / `SetGain` / `SetAutocenter` / `GetEffectStatus`: safe no-op returning `0` (or `void`).
    - `SDL_HapticIndex`: sets invalid-identifier error and returns `-1` for virtual slots.
+   - *(Note: `SDL_JoystickIsHaptic` must return `SDL2_bool`, matching `sdl2_protos.h`.)*
 
-2. **Patch 2 — PlayStation Legacy GUID Shim (`SDL_JoystickGetGUID`):**
-   - Calls `SDL3_GetJoystickGUID(joystick)` first.
-   - Queries `jid = SDL3_GetJoystickID(joystick)`, `rtype = SDL3_GetRealGamepadTypeForID(jid)`, `gtype = SDL3_GetGamepadTypeForID(jid)`, `vid = SDL3_GetJoystickVendorForID(jid)`, `pid = SDL3_GetJoystickProductForID(jid)`.
-   - If `rtype`/`gtype` is `SDL_GAMEPAD_TYPE_PS4` or `SDL_GAMEPAD_TYPE_PS5`, **or** `vid == 0x054c` and `pid` in `{0x05c4, 0x09cc, 0x0ba0, 0x0ce6, 0x0df2}`:
+2. **Patch 2 — PlayStation Legacy GUID Shim (`SDL_JoystickGetGUID`) + Dynamic Refresh:**
+   - `ComputeShimmedJoystickGUID(jid, joy_opt, base_guid)` queries `rtype = SDL3_GetRealGamepadTypeForID(jid)`, `gtype = SDL3_GetGamepadTypeForID(jid)`, `vid = SDL3_GetJoystickVendorForID(jid)`, `pid = SDL3_GetJoystickProductForID(jid)`, plus `sh = GetSteamHandleForJoystickID(jid, joy_opt)` and `siType = sh ? SteamInputBridge_GetInputType(sh) : -1`.
+   - If `rtype`/`gtype` is `SDL_GAMEPAD_TYPE_PS4` or `SDL_GAMEPAD_TYPE_PS5`, **or** `siType` in `{5, 13}`, **or** `vid == 0x054c` and `pid` in `{0x05c4, 0x09cc, 0x0ba0, 0x0ce6, 0x0df2}`:
      - Returns legacy DS4 GUID `{0x4c,0x05,0,0, 0,0,0,0, 0xc4,0x05,0,0, 0,0,0,0}` → FNA slices `"4c05c405"`.
-   - Else if `rtype`/`gtype` is `SDL_GAMEPAD_TYPE_PS3`, **or** `vid == 0x054c && pid == 0x0268`:
+   - Else if `rtype`/`gtype` is `SDL_GAMEPAD_TYPE_PS3`, **or** `siType == 12`, **or** `vid == 0x054c && pid == 0x0268`:
      - Returns legacy DS3 GUID `{0x4c,0x05,0,0, 0,0,0,0, 0x68,0x02,0,0, 0,0,0,0}` → FNA slices `"4c056802"`.
    - All other controllers (Xbox, generic, etc.) return the real SDL3 GUID unchanged.
+   - Caches `(jid, guid)` in `g_guid_cache[32]`. When `SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED` arrives in `EventFilter3to2` and the shimmed GUID changes, pushes `SDL_EVENT_GAMEPAD_REMOVED` immediately and records `jid` in `g_pending_readd[16]` to push `SDL_EVENT_GAMEPAD_ADDED` on the next `SDL_PumpEvents()` call (1 frame later, so `FNA` + `FezEngine.GamepadState.UpdateLayout()` refreshes glyphs live). Only clears `g_pending_readd` on `SDL_EVENT_JOYSTICK_REMOVED` or `SDL_Quit()`.
+
+3. **Patch 3 — Steam Input (`SteamInput001`) Lazy `dlsym` Bridge & Hint Safety Net:**
+   - FEZ ships an older `libsteam_api.dylib` (no `SteamAPI_ISteamInput_*` exports), but exports `_SteamClient`, `_SteamAPI_GetHSteamPipe`, `_SteamAPI_GetHSteamUser`, and `_SteamAPI_ISteamClient_GetISteamGenericInterface`. Live `steamclient.dylib` exposes `"SteamInput001"`.
+   - Resolves those 4 symbols lazily via `dlsym(RTLD_DEFAULT, ...)` (zero link-time dependency on `libsteam_api.dylib`). If `SteamAPI.Init()` has not run yet (`client == NULL || hPipe == 0 || hUser == 0`), returns `false` without latching permanent failure so subsequent calls succeed after `Fez::.ctor` calls `SteamAPI.Init()`.
+   - Exact verified x86_64 C++ vtable slots on `"SteamInput001"` (from `SteamAPI_ISteamInput_*` disassembly):
+     - Slot `0` (`0x00`): `bool Init(void *self)`
+     - Slot `1` (`0x08`): `bool Shutdown(void *self)`
+     - Slot `2` (`0x10`): `void RunFrame(void *self)`
+     - Slot `21` (`0xa8`): `void TriggerVibration(void *self, Uint64 handle, Uint16 left, Uint16 right)`
+     - Slot `26` (`0xd0`): `int GetInputTypeForHandle(void *self, Uint64 handle)`
+     - Slot `27` (`0xd8`): `Uint64 GetControllerForGamepadIndex(void *self, int nIndex)`
+   - `IsSteamVirtualGamepadID(jid)`: matches `28de:11ff`, or `045e:028e` when `SteamVirtualGamepadInfo` or `SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD=1` is set.
+   - `GetSteamHandleForJoystickID(jid, joy_opt)`: reads `SDL3_GetGamepadSteamHandle()`, falling back to `SteamInputBridge_GetControllerForGamepadIndex(playerIdx)` on Steam Virtual Gamepads.
+   - `ApplyVirtualRumble(joy, low, high, dur)`: routes via `SteamInputBridge_TriggerVibration` when `steamHandle != 0` (since macOS `libsteaminput.dylib` drops HID `SetReport`), else calls `SDL3_RumbleJoystick`.
+   - Hint safety net in `SDL_InitSubSystem()`: if `SteamVirtualGamepadInfo` is non-empty and `SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD` is unset, calls `SDL3_SetHint("SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD", "1")` (never overrides an explicit `"0"` env var; does not force `SDL_JOYSTICK_HIDAPI_STEAM=1`).
+   - `SDL_PumpEvents()` flushes `g_pending_readd`, calls `SDL3_PumpEvents()`, and invokes `SteamInputBridge_RunFrame()` if initialized. `SDL_Quit()` stops active virtual haptics, clears caches, and calls `SteamInputBridge_Shutdown()`.
 
 ---
 
@@ -128,7 +150,7 @@ Before editing, confirm nothing inside `sdl2_compat.c` calls `SDL_JoystickGetGUI
 
 ## 5. Build & Signing Commands
 
-Direct `clang` build (does not require `cmake`):
+Direct `clang` build (does not require `cmake`). Copy `src/sdl3_syms.h` and `src/sdl2_compat.c` from this repo into an extracted `sdl2-compat 2.32.76` tree (or run `patch -p1 < patches/sdl2-compat-2.32.76.patch` from the root of the `sdl2-compat 2.32.76` source directory):
 
 ```bash
 SDK=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk
@@ -192,5 +214,8 @@ After any rebuild or update:
        - PS3 DualShock 3 (`054c:0268`): `"4c056802"`
      - `MacHack` 2-channel `SDL_HAPTIC_CUSTOM`, `SDL_HAPTIC_LEFTRIGHT`, `SDL_HapticStopAll`, and `SDL_HapticRumble*` trigger the expected `(low, high)` rumble callbacks.
    - **Known upstream quirk (`sdl2-compat 2.32.76`):** `VirtualJoystick_Rumble()` returns `desc->Rumble(...)` directly as `bool` without `== 0`. In your virtual test callback only, return `1` for success (real SDL3 hardware drivers already return `bool` `true` on success).
-4. **In-game check:** Disable Steam Input (**FEZ → Properties → Controller → Disable Steam Input**) and test physical controller input, glyphs, and vibration.
+   - **Steam Input tests:**
+     - Hint safety net: `SteamVirtualGamepadInfo` set + `SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD` unset → `"1"`; env var `"0"` → preserved as `"0"`.
+     - Mock `SteamInput001` vtable test (`-Wl,-export_dynamic`, slots `0, 1, 2, 21, 26, 27`) with a virtual `045e:028e` pad (`Rumble = NULL`): confirm `SDL_JoystickIsHaptic` / `SDL_HapticOpenFromJoystick` succeed before `hPipe`/`hUser != 0`, MacHack `TriggerVibration` routes exact `(handle, left, right)` after `SteamAPI.Init()`, `SDL_HapticStopAll` sends `(0, 0)`, `SDL_JoystickGetGUID` maps PS4/PS5 (`5`/`13` → `"4c05c405"`) and PS3 (`12` → `"4c056802"`), `SDL_PumpEvents()` invokes `RunFrame`, and `SDL_Quit()` invokes `Shutdown`.
+4. **In-game check:** Test physical controller input, glyphs, and vibration both with **Steam Input enabled** and **disabled** (**FEZ → Properties → Controller → Disable Steam Input**).
 5. **Cleanup:** Remove `/tmp/fez_sdl_build` after verification.

@@ -1,0 +1,953 @@
+--- a/src/sdl3_syms.h
++++ b/src/sdl3_syms.h
+@@ -293,6 +293,7 @@
+ SDL3_SYM(SDL_PropertiesID,GetGamepadProperties,(SDL_GameController *a),(a),return)
+ SDL3_SYM(SDL_GamepadType,GetGamepadType,(SDL_GameController *a),(a),return)
+ SDL3_SYM(SDL_GamepadType,GetGamepadTypeForID,(SDL_JoystickID a),(a),return)
++SDL3_SYM(SDL_GamepadType,GetRealGamepadTypeForID,(SDL_JoystickID a),(a),return)
+ SDL3_SYM(Uint32,GetGlobalMouseState,(float *a, float *b),(a,b),return)
+ SDL3_SYM_PASSTHROUGH(SDL_Window*,GetGrabbedWindow,(void),(),return)
+ SDL3_SYM(Uint32,GetHapticFeatures,(SDL_Haptic *a),(a),return)
+@@ -424,25 +425,25 @@
+ SDL3_SYM(SDL_Surface*,GetWindowSurface,(SDL_Window *a),(a),return)
+ SDL3_SYM_PASSTHROUGH(const char*,GetWindowTitle,(SDL_Window *a),(a),return)
+ SDL3_SYM(SDL_Window **,GetWindows,(int *a),(a),return)
+-SDL3_SYM_RENAMED(void,HapticClose,CloseHaptic,(SDL_Haptic *a),(a),)
+-SDL3_SYM_RENAMED(void,HapticDestroyEffect,DestroyHapticEffect,(SDL_Haptic *a, int b),(a,b),)
++SDL3_SYM(void,CloseHaptic,(SDL_Haptic *a),(a),)
++SDL3_SYM(void,DestroyHapticEffect,(SDL_Haptic *a, int b),(a,b),)
+ SDL3_SYM(bool,HapticEffectSupported,(SDL_Haptic *a, const SDL_HapticEffect *b),(a,b),return)
+ SDL3_SYM(bool,GetHapticEffectStatus,(SDL_Haptic *a, int b),(a,b),return)
+-SDL3_SYM_RENAMED(int,HapticNumAxes,GetNumHapticAxes,(SDL_Haptic *a),(a),return)
+-SDL3_SYM_RENAMED(int,HapticNumEffects,GetMaxHapticEffects,(SDL_Haptic *a),(a),return)
+-SDL3_SYM_RENAMED(int,HapticNumEffectsPlaying,GetMaxHapticEffectsPlaying,(SDL_Haptic *a),(a),return)
+-SDL3_SYM_RENAMED(SDL_Haptic*,HapticOpenFromJoystick,OpenHapticFromJoystick,(SDL_Joystick *a),(a),return)
++SDL3_SYM(int,GetNumHapticAxes,(SDL_Haptic *a),(a),return)
++SDL3_SYM(int,GetMaxHapticEffects,(SDL_Haptic *a),(a),return)
++SDL3_SYM(int,GetMaxHapticEffectsPlaying,(SDL_Haptic *a),(a),return)
++SDL3_SYM(SDL_Haptic*,OpenHapticFromJoystick,(SDL_Joystick *a),(a),return)
+ SDL3_SYM_RENAMED(SDL_Haptic*,HapticOpenFromMouse,OpenHapticFromMouse,(void),(),return)
+-SDL3_SYM_RENAMED_RETCODE(bool,HapticPause,PauseHaptic,(SDL_Haptic *a),(a),return)
+-SDL3_SYM_RENAMED_RETCODE(bool,HapticRumbleInit,InitHapticRumble,(SDL_Haptic *a),(a),return)
+-SDL3_SYM_RENAMED_RETCODE(bool,HapticRumblePlay,PlayHapticRumble,(SDL_Haptic *a, float b, Uint32 c),(a,b,c),return)
+-SDL3_SYM_RENAMED_RETCODE(bool,HapticRumbleStop,StopHapticRumble,(SDL_Haptic *a),(a),return)
+-SDL3_SYM_RENAMED_RETCODE(bool,HapticRunEffect,RunHapticEffect,(SDL_Haptic *a, int b, Uint32 c),(a,b,c),return)
+-SDL3_SYM_RENAMED_RETCODE(bool,HapticSetAutocenter,SetHapticAutocenter,(SDL_Haptic *a, int b),(a,b),return)
+-SDL3_SYM_RENAMED_RETCODE(bool,HapticSetGain,SetHapticGain,(SDL_Haptic *a, int b),(a,b),return)
+-SDL3_SYM_RENAMED_RETCODE(bool,HapticStopAll,StopHapticEffects,(SDL_Haptic *a),(a),return)
+-SDL3_SYM_RENAMED_RETCODE(bool,HapticStopEffect,StopHapticEffect,(SDL_Haptic *a, int b),(a,b),return)
+-SDL3_SYM_RENAMED_RETCODE(bool,HapticUnpause,ResumeHaptic,(SDL_Haptic *a),(a),return)
++SDL3_SYM(bool,PauseHaptic,(SDL_Haptic *a),(a),return)
++SDL3_SYM(bool,InitHapticRumble,(SDL_Haptic *a),(a),return)
++SDL3_SYM(bool,PlayHapticRumble,(SDL_Haptic *a, float b, Uint32 c),(a,b,c),return)
++SDL3_SYM(bool,StopHapticRumble,(SDL_Haptic *a),(a),return)
++SDL3_SYM(bool,RunHapticEffect,(SDL_Haptic *a, int b, Uint32 c),(a,b,c),return)
++SDL3_SYM(bool,SetHapticAutocenter,(SDL_Haptic *a, int b),(a,b),return)
++SDL3_SYM(bool,SetHapticGain,(SDL_Haptic *a, int b),(a,b),return)
++SDL3_SYM(bool,StopHapticEffects,(SDL_Haptic *a),(a),return)
++SDL3_SYM(bool,StopHapticEffect,(SDL_Haptic *a, int b),(a,b),return)
++SDL3_SYM(bool,ResumeHaptic,(SDL_Haptic *a),(a),return)
+ SDL3_SYM_PASSTHROUGH_BOOL(bool,HasARMSIMD,(void),(),return)
+ SDL3_SYM_PASSTHROUGH_BOOL(bool,HasAVX,(void),(),return)
+ SDL3_SYM_PASSTHROUGH_BOOL(bool,HasAVX2,(void),(),return)
+@@ -490,7 +491,7 @@
+ SDL3_SYM_RENAMED_RETCODE(bool,JoystickGetBall,GetJoystickBall,(SDL_Joystick *a, int b, int *c, int *d),(a,b,c,d),return);
+ SDL3_SYM(bool,GetJoystickButton,(SDL_Joystick *a, int b),(a,b),return)
+ SDL3_SYM_RENAMED(Uint16,JoystickGetFirmwareVersion,GetJoystickFirmwareVersion,(SDL_Joystick *a),(a),return)
+-SDL3_SYM_RENAMED(SDL_GUID,JoystickGetGUID,GetJoystickGUID,(SDL_Joystick *a),(a),return)
++SDL3_SYM(SDL_GUID,GetJoystickGUID,(SDL_Joystick *a),(a),return)
+ SDL3_SYM_RENAMED(Uint8,JoystickGetHat,GetJoystickHat,(SDL_Joystick *a, int b),(a,b),return)
+ SDL3_SYM_RENAMED(int,JoystickGetPlayerIndex,GetJoystickPlayerIndex,(SDL_Joystick *a),(a),return)
+ SDL3_SYM_RENAMED(Uint16,JoystickGetProduct,GetJoystickProduct,(SDL_Joystick *a),(a),return)
+@@ -498,7 +499,7 @@
+ SDL3_SYM_RENAMED(const char*,JoystickGetSerial,GetJoystickSerial,(SDL_Joystick *a),(a),return)
+ SDL3_SYM_RENAMED(SDL_JoystickType,JoystickGetType,GetJoystickType,(SDL_Joystick *a),(a),return)
+ SDL3_SYM_RENAMED(Uint16,JoystickGetVendor,GetJoystickVendor,(SDL_Joystick *a),(a),return)
+-SDL3_SYM_RENAMED_BOOL(bool,JoystickIsHaptic,IsJoystickHaptic,(SDL_Joystick *a),(a),return)
++SDL3_SYM(bool,IsJoystickHaptic,(SDL_Joystick *a),(a),return)
+ SDL3_SYM_RENAMED(const char*,JoystickName,GetJoystickName,(SDL_Joystick *a),(a),return)
+ SDL3_SYM_RENAMED(int,JoystickNumAxes,GetNumJoystickAxes,(SDL_Joystick *a),(a),return)
+ SDL3_SYM_RENAMED(int,JoystickNumBalls,GetNumJoystickBalls,(SDL_Joystick *a),(a),return)
+@@ -561,7 +562,7 @@
+ SDL3_SYM(bool,PauseAudioDevice,(SDL_AudioDeviceID a),(a),return)
+ SDL3_SYM(int,PeepEvents,(SDL_Event *a, int b, SDL_EventAction c, Uint32 d, Uint32 e),(a,b,c,d,e),return)
+ SDL3_SYM(bool,PremultiplyAlpha,(int a, int b, SDL_PixelFormat c, const void *d, int e, SDL_PixelFormat f, void *g, int h, bool i),(a,b,c,d,e,f,g,h,i),return)
+-SDL3_SYM_PASSTHROUGH(void,PumpEvents,(void),(),)
++SDL3_SYM(void,PumpEvents,(void),(),)
+ SDL3_SYM(bool,PushEvent,(SDL_Event *a),(a),return)
+ SDL3_SYM(bool,PutAudioStreamData,(SDL_AudioStream *a, const void *b, int c),(a,b,c),return)
+ SDL3_SYM(void,Quit,(void),(),)
+--- a/src/sdl2_compat.c
++++ b/src/sdl2_compat.c
+@@ -2311,7 +2311,376 @@
+    a user event, etc, so we don't bother filtering new SDL3 types out. */
+ 
+ static int GetIndexFromJoystickInstance(SDL_JoystickID jid);
++
++/* === FEZ macOS Steam Input001 Lazy dlsym Bridge + Dynamic GUID Cache === */
++#if defined(__APPLE__) || defined(__unix__)
++typedef void *(*FEZ_SteamClientFn)(void);
++typedef int32_t (*FEZ_SteamGetHPipeFn)(void);
++typedef int32_t (*FEZ_SteamGetHUserFn)(void);
++typedef void *(*FEZ_SteamGetGenericIfaceFn)(void *client, int32_t hUser, int32_t hPipe, const char *version);
++
++typedef bool (*FEZ_SI_InitFn)(void *self);
++typedef bool (*FEZ_SI_ShutdownFn)(void *self);
++typedef void (*FEZ_SI_RunFrameFn)(void *self);
++typedef void (*FEZ_SI_TriggerVibrationFn)(void *self, Uint64 handle, Uint16 left, Uint16 right);
++typedef int (*FEZ_SI_GetInputTypeFn)(void *self, Uint64 handle);
++typedef Uint64 (*FEZ_SI_GetControllerForGamepadIndexFn)(void *self, int nIndex);
++
++static void *g_steam_input_iface = NULL;
++static bool g_steam_input_inited = false;
++static bool g_steam_api_resolved = false;
++static FEZ_SteamClientFn g_pSteamClient = NULL;
++static FEZ_SteamGetHPipeFn g_pGetHSteamPipe = NULL;
++static FEZ_SteamGetHUserFn g_pGetHSteamUser = NULL;
++static FEZ_SteamGetGenericIfaceFn g_pGetISteamGenericInterface = NULL;
++
++static bool SteamInputBridge_EnsureInit(void)
++{
++    void *client;
++    int32_t hPipe;
++    int32_t hUser;
++    void *iface;
++    void **vtable;
++
++    if (g_steam_input_inited && g_steam_input_iface) {
++        return true;
++    }
++
++    if (!g_steam_api_resolved) {
++        g_pSteamClient = (FEZ_SteamClientFn)dlsym(RTLD_DEFAULT, "SteamClient");
++        g_pGetHSteamPipe = (FEZ_SteamGetHPipeFn)dlsym(RTLD_DEFAULT, "SteamAPI_GetHSteamPipe");
++        g_pGetHSteamUser = (FEZ_SteamGetHUserFn)dlsym(RTLD_DEFAULT, "SteamAPI_GetHSteamUser");
++        g_pGetISteamGenericInterface = (FEZ_SteamGetGenericIfaceFn)dlsym(RTLD_DEFAULT, "SteamAPI_ISteamClient_GetISteamGenericInterface");
++        if (g_pSteamClient && g_pGetHSteamPipe && g_pGetHSteamUser && g_pGetISteamGenericInterface) {
++            g_steam_api_resolved = true;
++        } else {
++            return false;
++        }
++    }
++
++    client = g_pSteamClient();
++    hPipe = g_pGetHSteamPipe();
++    hUser = g_pGetHSteamUser();
++    if (!client || hPipe == 0 || hUser == 0) {
++        return false;
++    }
++
++    iface = g_pGetISteamGenericInterface(client, hUser, hPipe, "SteamInput001");
++    if (!iface) {
++        return false;
++    }
++
++    vtable = *(void ***)iface;
++    if (!vtable || !vtable[0]) {
++        return false;
++    }
++
++    if (!((FEZ_SI_InitFn)vtable[0])(iface)) {
++        return false;
++    }
++
++    g_steam_input_iface = iface;
++    g_steam_input_inited = true;
++    return true;
++}
++
++static void SteamInputBridge_Shutdown(void)
++{
++    if (g_steam_input_inited && g_steam_input_iface) {
++        void **vtable = *(void ***)g_steam_input_iface;
++        if (vtable && vtable[1]) {
++            ((FEZ_SI_ShutdownFn)vtable[1])(g_steam_input_iface);
++        }
++    }
++    g_steam_input_iface = NULL;
++    g_steam_input_inited = false;
++}
++
++static void SteamInputBridge_RunFrame(void)
++{
++    if (g_steam_input_inited && g_steam_input_iface) {
++        void **vtable = *(void ***)g_steam_input_iface;
++        if (vtable && vtable[2]) {
++            ((FEZ_SI_RunFrameFn)vtable[2])(g_steam_input_iface);
++        }
++    }
++}
++
++static bool SteamInputBridge_TriggerVibration(Uint64 handle, Uint16 left, Uint16 right)
++{
++    void **vtable;
++    if (handle == 0 || !SteamInputBridge_EnsureInit()) {
++        return false;
++    }
++    vtable = *(void ***)g_steam_input_iface;
++    if (!vtable || !vtable[21]) {
++        return false;
++    }
++    ((FEZ_SI_TriggerVibrationFn)vtable[21])(g_steam_input_iface, handle, left, right);
++    return true;
++}
++
++static int SteamInputBridge_GetInputType(Uint64 handle)
++{
++    void **vtable;
++    if (handle == 0 || !SteamInputBridge_EnsureInit()) {
++        return -1;
++    }
++    vtable = *(void ***)g_steam_input_iface;
++    if (!vtable || !vtable[26]) {
++        return -1;
++    }
++    return ((FEZ_SI_GetInputTypeFn)vtable[26])(g_steam_input_iface, handle);
++}
++
++static Uint64 SteamInputBridge_GetControllerForGamepadIndex(int index)
++{
++    void **vtable;
++    if (index < 0 || !SteamInputBridge_EnsureInit()) {
++        return 0;
++    }
++    vtable = *(void ***)g_steam_input_iface;
++    if (!vtable || !vtable[27]) {
++        return 0;
++    }
++    return ((FEZ_SI_GetControllerForGamepadIndexFn)vtable[27])(g_steam_input_iface, index);
++}
++#else
++static bool SteamInputBridge_EnsureInit(void) { return false; }
++static void SteamInputBridge_Shutdown(void) {}
++static void SteamInputBridge_RunFrame(void) {}
++static bool SteamInputBridge_TriggerVibration(Uint64 handle, Uint16 left, Uint16 right) { (void)handle; (void)left; (void)right; return false; }
++static int SteamInputBridge_GetInputType(Uint64 handle) { (void)handle; return -1; }
++static Uint64 SteamInputBridge_GetControllerForGamepadIndex(int index) { (void)index; return 0; }
++#endif
++
++static bool IsSteamVirtualGamepadID(SDL_JoystickID jid)
++{
++    Uint16 vid = SDL3_GetJoystickVendorForID(jid);
++    Uint16 pid = SDL3_GetJoystickProductForID(jid);
++    if (vid == 0x28de && pid == 0x11ff) {
++        return true;
++    }
++    if (vid == 0x045e && pid == 0x028e) {
++        const char *vgp = getenv("SteamVirtualGamepadInfo");
++        const char *allow = SDL3_GetHint("SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD");
++        if ((vgp && vgp[0] != '\0') || (allow && SDL_strcmp(allow, "1") == 0)) {
++            return true;
++        }
++    }
++    return false;
++}
++
++static Uint64 GetSteamHandleForJoystickID(SDL_JoystickID jid, SDL_Joystick *joy_opt)
++{
++    Uint64 sh = 0;
++    SDL_Gamepad *gp = SDL3_GetGamepadFromID(jid);
++    if (gp) {
++        sh = SDL3_GetGamepadSteamHandle(gp);
++    }
++    if (sh == 0 && IsSteamVirtualGamepadID(jid)) {
++        int playerIdx = -1;
++        if (joy_opt) {
++            playerIdx = SDL3_GetJoystickPlayerIndex(joy_opt);
++        } else if (gp) {
++            playerIdx = SDL3_GetGamepadPlayerIndex(gp);
++        }
++        if (playerIdx >= 0) {
++            sh = SteamInputBridge_GetControllerForGamepadIndex(playerIdx);
++        }
++    }
++    return sh;
++}
++
++#define FEZ_GUID_CACHE_MAX 32
++typedef struct FEZGuidCacheEntry {
++    bool valid;
++    SDL_JoystickID jid;
++    SDL_GUID guid;
++} FEZGuidCacheEntry;
++
++static FEZGuidCacheEntry g_guid_cache[FEZ_GUID_CACHE_MAX];
++
++#define FEZ_PENDING_READD_MAX 16
++static SDL_JoystickID g_pending_readd[FEZ_PENDING_READD_MAX];
++static int g_num_pending_readd = 0;
++
++static void FEZGuidCache_Set(SDL_JoystickID jid, SDL_GUID guid)
++{
++    int i;
++    int free_idx = -1;
++    for (i = 0; i < FEZ_GUID_CACHE_MAX; ++i) {
++        if (g_guid_cache[i].valid && g_guid_cache[i].jid == jid) {
++            g_guid_cache[i].guid = guid;
++            return;
++        }
++        if (!g_guid_cache[i].valid && free_idx < 0) {
++            free_idx = i;
++        }
++    }
++    if (free_idx >= 0) {
++        g_guid_cache[free_idx].valid = true;
++        g_guid_cache[free_idx].jid = jid;
++        g_guid_cache[free_idx].guid = guid;
++    }
++}
++
++static bool FEZGuidCache_Get(SDL_JoystickID jid, SDL_GUID *out_guid)
++{
++    int i;
++    for (i = 0; i < FEZ_GUID_CACHE_MAX; ++i) {
++        if (g_guid_cache[i].valid && g_guid_cache[i].jid == jid) {
++            *out_guid = g_guid_cache[i].guid;
++            return true;
++        }
++    }
++    return false;
++}
++
++static void FEZGuidCache_Remove(SDL_JoystickID jid)
++{
++    int i;
++    for (i = 0; i < FEZ_GUID_CACHE_MAX; ++i) {
++        if (g_guid_cache[i].valid && g_guid_cache[i].jid == jid) {
++            g_guid_cache[i].valid = false;
++            return;
++        }
++    }
++}
++
++static void FEZPendingReadd_Add(SDL_JoystickID jid)
++{
++    int i;
++    for (i = 0; i < g_num_pending_readd; ++i) {
++        if (g_pending_readd[i] == jid) {
++            return;
++        }
++    }
++    if (g_num_pending_readd < FEZ_PENDING_READD_MAX) {
++        g_pending_readd[g_num_pending_readd++] = jid;
++    }
++}
++
++static void FEZPendingReadd_Remove(SDL_JoystickID jid)
++{
++    int i;
++    for (i = 0; i < g_num_pending_readd; ++i) {
++        if (g_pending_readd[i] == jid) {
++            g_pending_readd[i] = g_pending_readd[--g_num_pending_readd];
++            return;
++        }
++    }
++}
++
++static SDL_GUID ComputeShimmedJoystickGUID(SDL_JoystickID jid, SDL_Joystick *joy_opt, SDL_GUID base_guid)
++{
++    SDL_GamepadType rtype = SDL3_GetRealGamepadTypeForID(jid);
++    SDL_GamepadType gtype = SDL3_GetGamepadTypeForID(jid);
++    Uint16 vid = SDL3_GetJoystickVendorForID(jid);
++    Uint16 pid = SDL3_GetJoystickProductForID(jid);
++    Uint64 sh = GetSteamHandleForJoystickID(jid, joy_opt);
++    int siType = (sh != 0) ? SteamInputBridge_GetInputType(sh) : -1;
++
++    bool is_ps4_or_ps5 =
++        (rtype == SDL_GAMEPAD_TYPE_PS4 || rtype == SDL_GAMEPAD_TYPE_PS5 ||
++         gtype == SDL_GAMEPAD_TYPE_PS4 || gtype == SDL_GAMEPAD_TYPE_PS5 ||
++         siType == 5 /* k_ESteamInputType_PS4Controller */ ||
++         siType == 13 /* k_ESteamInputType_PS5Controller */ ||
++         (vid == 0x054c && (pid == 0x05c4 || pid == 0x09cc || pid == 0x0ba0 || pid == 0x0ce6 || pid == 0x0df2)));
++
++    if (is_ps4_or_ps5) {
++        static const SDL_GUID ds4_legacy = {{ 0x4c,0x05,0,0, 0,0,0,0, 0xc4,0x05,0,0, 0,0,0,0 }};
++        return ds4_legacy;
++    }
++
++    bool is_ps3 =
++        (rtype == SDL_GAMEPAD_TYPE_PS3 || gtype == SDL_GAMEPAD_TYPE_PS3 ||
++         siType == 12 /* k_ESteamInputType_PS3Controller */ ||
++         (vid == 0x054c && pid == 0x0268));
++
++    if (is_ps3) {
++        static const SDL_GUID ds3_legacy = {{ 0x4c,0x05,0,0, 0,0,0,0, 0x68,0x02,0,0, 0,0,0,0 }};
++        return ds3_legacy;
++    }
++
++    return base_guid;
++}
++
++static bool IsJoystickRumbleCapable(SDL_Joystick *joystick)
++{
++    SDL_PropertiesID props;
++    SDL_JoystickID jid;
++    if (!joystick) {
++        return false;
++    }
++    props = SDL3_GetJoystickProperties(joystick);
++    if (props && SDL3_GetBooleanProperty(props, SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN, false)) {
++        return true;
++    }
++    jid = SDL3_GetJoystickID(joystick);
++    if (GetSteamHandleForJoystickID(jid, joystick) != 0) {
++        return true;
++    }
++    if (IsSteamVirtualGamepadID(jid)) {
++        return true;
++    }
++    return false;
++}
+ 
++static bool ApplyVirtualRumble(SDL_Joystick *joystick, Uint16 low_freq, Uint16 high_freq, Uint32 duration_ms)
++{
++    SDL_JoystickID jid;
++    Uint64 sh;
++    if (!joystick) {
++        return false;
++    }
++    jid = SDL3_GetJoystickID(joystick);
++    sh = GetSteamHandleForJoystickID(jid, joystick);
++    if (sh != 0 && SteamInputBridge_TriggerVibration(sh, low_freq, high_freq)) {
++        return true;
++    }
++    return SDL3_RumbleJoystick(joystick, low_freq, high_freq, duration_ms);
++}
++
++#define FEZ_MAX_VIRTUAL_HAPTICS 32
++typedef struct VirtualRumbleHaptic {
++    SDL2_bool in_use;
++    SDL_Joystick *joystick;
++    Uint16 large_mag;
++    Uint16 small_mag;
++    Uint32 length;
++} VirtualRumbleHaptic;
++
++static VirtualRumbleHaptic g_virtual_haptics[FEZ_MAX_VIRTUAL_HAPTICS];
++
++static VirtualRumbleHaptic *GetVirtualHaptic(SDL_Haptic *haptic)
++{
++    const uintptr_t addr = (uintptr_t)haptic;
++    const uintptr_t base = (uintptr_t)&g_virtual_haptics[0];
++    const uintptr_t end = (uintptr_t)&g_virtual_haptics[FEZ_MAX_VIRTUAL_HAPTICS];
++    if (addr >= base && addr < end) {
++        const uintptr_t offset = addr - base;
++        if ((offset % sizeof(VirtualRumbleHaptic)) == 0) {
++            VirtualRumbleHaptic *v = (VirtualRumbleHaptic *)haptic;
++            if (v->in_use) {
++                return v;
++            }
++        }
++    }
++    return NULL;
++}
++
++static void StopAllVirtualHaptics(void)
++{
++    int i;
++    for (i = 0; i < FEZ_MAX_VIRTUAL_HAPTICS; ++i) {
++        if (g_virtual_haptics[i].in_use && g_virtual_haptics[i].joystick) {
++            ApplyVirtualRumble(g_virtual_haptics[i].joystick, 0, 0, 0);
++        }
++    }
++}
++
++
+ static bool ShouldTransformMouseCoordinates(SDL_Renderer *renderer)
+ {
+     /* The mouse coordinates should only be transformed if the main view is using a
+@@ -2927,10 +3296,36 @@
+         /* Ensure joystick and haptic IDs are updated before calling Event3to2() */
+         case SDL_EVENT_JOYSTICK_ADDED:
+         case SDL_EVENT_GAMEPAD_ADDED:
+-        case SDL_EVENT_GAMEPAD_REMOVED:
+         case SDL_EVENT_JOYSTICK_REMOVED:
++            FEZGuidCache_Remove(event3->jdevice.which);
++            FEZPendingReadd_Remove(event3->jdevice.which);
+             SDL_NumJoysticks(); /* Refresh */
+             SDL_NumHaptics(); /* Refresh */
++            break;
++        case SDL_EVENT_GAMEPAD_REMOVED:
++            SDL_NumJoysticks(); /* Refresh */
++            SDL_NumHaptics(); /* Refresh */
++            break;
++        case SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED:
++            {
++                SDL_JoystickID jid = event3->gdevice.which;
++                SDL_GUID old_guid;
++                if (FEZGuidCache_Get(jid, &old_guid)) {
++                    SDL_GUID base_guid = SDL3_GetJoystickGUIDForID(jid);
++                    SDL_GUID new_guid = ComputeShimmedJoystickGUID(jid, NULL, base_guid);
++                    if (SDL_memcmp(old_guid.data, new_guid.data, sizeof(old_guid.data)) != 0) {
++                        SDL2_Event rem_ev;
++                        FEZGuidCache_Set(jid, new_guid);
++                        FEZPendingReadd_Add(jid);
++                        SDL_memset(&rem_ev, 0, sizeof(rem_ev));
++                        rem_ev.type = SDL_EVENT_GAMEPAD_REMOVED;
++                        rem_ev.cdevice.which = JoystickID3to2(jid);
++                        if (rem_ev.cdevice.which >= 0) {
++                            SDL_PushEvent(&rem_ev);
++                        }
++                    }
++                }
++            }
+             break;
+ 
+         case SDL_EVENT_AUDIO_DEVICE_ADDED:
+@@ -7475,6 +7870,12 @@
+ SDL_DECLSPEC int SDLCALL
+ SDL_InitSubSystem(Uint32 flags)
+ {
++    const char *allow_steam = getenv("SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD");
++    const char *vgp_info = getenv("SteamVirtualGamepadInfo");
++    if ((!allow_steam || allow_steam[0] == '\0') && (vgp_info && vgp_info[0] != '\0')) {
++        SDL3_SetHint("SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD", "1");
++    }
++
+     SynchronizeEnvironmentVariables();
+ 
+     return InitSubsystemInternal(flags);
+@@ -7566,6 +7967,12 @@
+         priorities[i] = SDL3_GetLogPriority(i);
+     }
+ 
++    StopAllVirtualHaptics();
++    SDL_memset(g_virtual_haptics, 0, sizeof(g_virtual_haptics));
++    SDL_memset(g_guid_cache, 0, sizeof(g_guid_cache));
++    g_num_pending_readd = 0;
++    SteamInputBridge_Shutdown();
++
+     SDL2Compat_Quit();
+ 
+     old_flags = SDL_WasInit(0);
+@@ -11485,12 +11892,18 @@
+ SDL_DECLSPEC int SDLCALL
+ SDL_HapticIndex(SDL_Haptic *haptic)
+ {
+-    const SDL_HapticID instance_id = SDL3_GetHapticID(haptic);
+-    int i;
++    if (GetVirtualHaptic(haptic)) {
++        SDL3_SetError("Haptic: Invalid haptic device identifier");
++        return -1;
++    }
++    {
++        const SDL_HapticID instance_id = SDL3_GetHapticID(haptic);
++        int i;
+ 
+-    for (i = 0; i < num_haptics; ++i) {
+-        if (instance_id == haptic_list[i]) {
+-            return i;
++        for (i = 0; i < num_haptics; ++i) {
++            if (instance_id == haptic_list[i]) {
++                return i;
++            }
+         }
+     }
+     SDL3_SetError("Haptic: Invalid haptic device identifier");
+@@ -11500,6 +11913,9 @@
+ SDL_DECLSPEC int SDLCALL
+ SDL_HapticRumbleSupported(SDL_Haptic *haptic)
+ {
++    if (GetVirtualHaptic(haptic)) {
++        return SDL2_TRUE;
++    }
+     if (SDL3_GetHapticID(haptic) == 0) {
+         return -1;
+     }
+@@ -11624,56 +12040,122 @@
+     effect3->type = (Uint16)HapticFeatures2to3(effect2->type);
+ }
+ 
++static bool ExtractVirtualEffect(const SDL_HapticEffect *effect, Uint16 *out_large, Uint16 *out_small, Uint32 *out_length)
++{
++    if (!effect) {
++        return false;
++    }
++    if (effect->type == SDL2_HAPTIC_LEFTRIGHT) {
++        *out_large = effect->leftright.large_magnitude;
++        *out_small = effect->leftright.small_magnitude;
++        *out_length = effect->leftright.length;
++        return true;
++    }
++    if (effect->type == SDL2_HAPTIC_CUSTOM &&
++        effect->custom.channels == 2 &&
++        effect->custom.samples >= 2 &&
++        effect->custom.data != NULL) {
++        *out_large = effect->custom.data[0];
++        *out_small = effect->custom.data[1];
++        *out_length = effect->custom.length;
++        return true;
++    }
++    return false;
++}
++
+ SDL_DECLSPEC unsigned int SDLCALL
+ SDL_HapticQuery(SDL_Haptic *haptic)
+ {
++    if (GetVirtualHaptic(haptic)) {
++        return SDL2_HAPTIC_LEFTRIGHT | SDL2_HAPTIC_CUSTOM;
++    }
+     return HapticFeatures3to2(SDL3_GetHapticFeatures(haptic));
+ }
+ 
+ SDL_DECLSPEC int SDLCALL
+ SDL_HapticEffectSupported(SDL_Haptic *haptic, SDL_HapticEffect *effect)
+ {
+-    SDL_HapticEffect effect3;
++    if (GetVirtualHaptic(haptic)) {
++        Uint16 l = 0, s = 0;
++        Uint32 len = 0;
++        return ExtractVirtualEffect(effect, &l, &s, &len) ? SDL2_TRUE : SDL2_FALSE;
++    }
++    {
++        SDL_HapticEffect effect3;
+ 
+-    if (!effect) {
+-        return SDL2_FALSE;
++        if (!effect) {
++            return SDL2_FALSE;
++        }
++        HapticEffect2to3(effect, &effect3);
++        return SDL3_HapticEffectSupported(haptic, &effect3);
+     }
+-    HapticEffect2to3(effect, &effect3);
+-    return SDL3_HapticEffectSupported(haptic, &effect3);
+ }
+ 
+ SDL_DECLSPEC int SDLCALL
+ SDL_HapticNewEffect(SDL_Haptic *haptic, SDL_HapticEffect *effect)
+ {
+-    SDL_HapticEffect effect3;
++    VirtualRumbleHaptic *v = GetVirtualHaptic(haptic);
++    if (v) {
++        if (!effect) {
++            SDL3_InvalidParamError("effect");
++            return -1;
++        }
++        if (!ExtractVirtualEffect(effect, &v->large_mag, &v->small_mag, &v->length)) {
++            SDL3_SetError("Haptic: Unsupported virtual rumble effect");
++            return -1;
++        }
++        return 0; /* Required by FNA 16.11 hardcoded effect ID 0 */
++    }
++    {
++        SDL_HapticEffect effect3;
+ 
+-    if (!effect) {
+-        SDL3_InvalidParamError("effect");
+-        return -1;
++        if (!effect) {
++            SDL3_InvalidParamError("effect");
++            return -1;
++        }
++        HapticEffect2to3(effect, &effect3);
++        return SDL3_CreateHapticEffect(haptic, &effect3);
+     }
+-    HapticEffect2to3(effect, &effect3);
+-    return SDL3_CreateHapticEffect(haptic, &effect3);
+ }
+ 
+ SDL_DECLSPEC int SDLCALL
+ SDL_HapticUpdateEffect(SDL_Haptic *haptic, int effect, SDL_HapticEffect *data)
+ {
+-    SDL_HapticEffect effect3;
++    VirtualRumbleHaptic *v = GetVirtualHaptic(haptic);
++    if (v) {
++        (void)effect;
++        if (!data) {
++            SDL3_InvalidParamError("data");
++            return -1;
++        }
++        if (!ExtractVirtualEffect(data, &v->large_mag, &v->small_mag, &v->length)) {
++            SDL3_SetError("Haptic: Unsupported virtual rumble effect");
++            return -1;
++        }
++        return 0;
++    }
++    {
++        SDL_HapticEffect effect3;
+ 
+-    if (!data) {
+-        SDL3_InvalidParamError("data");
+-        return -1;
++        if (!data) {
++            SDL3_InvalidParamError("data");
++            return -1;
++        }
++        HapticEffect2to3(data, &effect3);
++        if (!SDL3_UpdateHapticEffect(haptic, effect, &effect3)) {
++            return -1;
++        }
++        return 0;
+     }
+-    HapticEffect2to3(data, &effect3);
+-    if (!SDL3_UpdateHapticEffect(haptic, effect, &effect3)) {
+-        return -1;
+-    }
+-    return 0;
+ }
+ 
+ SDL_DECLSPEC int SDLCALL
+ SDL_HapticGetEffectStatus(SDL_Haptic *haptic, int effect)
+ {
++    if (GetVirtualHaptic(haptic)) {
++        (void)effect;
++        return 0;
++    }
+     SDL3_ClearError();
+ 
+     if (SDL3_GetHapticEffectStatus(haptic, effect)) {
+@@ -11685,7 +12167,253 @@
+     }
+ }
+ 
++SDL_DECLSPEC SDL2_bool SDLCALL
++SDL_JoystickIsHaptic(SDL_Joystick *joystick)
++{
++    if (!joystick) {
++        return SDL2_FALSE;
++    }
++    if (SDL3_IsJoystickHaptic(joystick)) {
++        return SDL2_TRUE;
++    }
++    return IsJoystickRumbleCapable(joystick) ? SDL2_TRUE : SDL2_FALSE;
++}
++
++SDL_DECLSPEC SDL_Haptic * SDLCALL
++SDL_HapticOpenFromJoystick(SDL_Joystick *joystick)
++{
++    SDL_Haptic *h;
++    int i;
++    if (!joystick) {
++        SDL3_InvalidParamError("joystick");
++        return NULL;
++    }
++    h = SDL3_OpenHapticFromJoystick(joystick);
++    if (h) {
++        return h;
++    }
++    if (!IsJoystickRumbleCapable(joystick)) {
++        return NULL;
++    }
++    for (i = 0; i < FEZ_MAX_VIRTUAL_HAPTICS; ++i) {
++        if (!g_virtual_haptics[i].in_use) {
++            g_virtual_haptics[i].in_use = SDL2_TRUE;
++            g_virtual_haptics[i].joystick = joystick;
++            g_virtual_haptics[i].large_mag = 0;
++            g_virtual_haptics[i].small_mag = 0;
++            g_virtual_haptics[i].length = 0;
++            return (SDL_Haptic *)&g_virtual_haptics[i];
++        }
++    }
++    SDL3_SetError("Haptic: Out of virtual rumble haptic slots");
++    return NULL;
++}
++
++SDL_DECLSPEC void SDLCALL
++SDL_HapticClose(SDL_Haptic *haptic)
++{
++    VirtualRumbleHaptic *v = GetVirtualHaptic(haptic);
++    if (v) {
++        if (v->joystick) {
++            ApplyVirtualRumble(v->joystick, 0, 0, 0);
++        }
++        v->in_use = SDL2_FALSE;
++        v->joystick = NULL;
++        v->large_mag = 0;
++        v->small_mag = 0;
++        v->length = 0;
++        return;
++    }
++    SDL3_CloseHaptic(haptic);
++}
++
++SDL_DECLSPEC void SDLCALL
++SDL_HapticDestroyEffect(SDL_Haptic *haptic, int effect)
++{
++    if (GetVirtualHaptic(haptic)) {
++        (void)effect;
++        return;
++    }
++    SDL3_DestroyHapticEffect(haptic, effect);
++}
++
++SDL_DECLSPEC int SDLCALL
++SDL_HapticNumAxes(SDL_Haptic *haptic)
++{
++    if (GetVirtualHaptic(haptic)) {
++        return 2;
++    }
++    return SDL3_GetNumHapticAxes(haptic);
++}
++
++SDL_DECLSPEC int SDLCALL
++SDL_HapticNumEffects(SDL_Haptic *haptic)
++{
++    if (GetVirtualHaptic(haptic)) {
++        return 1;
++    }
++    return SDL3_GetMaxHapticEffects(haptic);
++}
++
++SDL_DECLSPEC int SDLCALL
++SDL_HapticNumEffectsPlaying(SDL_Haptic *haptic)
++{
++    if (GetVirtualHaptic(haptic)) {
++        return 1;
++    }
++    return SDL3_GetMaxHapticEffectsPlaying(haptic);
++}
++
++SDL_DECLSPEC int SDLCALL
++SDL_HapticPause(SDL_Haptic *haptic)
++{
++    if (GetVirtualHaptic(haptic)) {
++        return 0;
++    }
++    return SDL3_PauseHaptic(haptic) ? 0 : -1;
++}
++
++SDL_DECLSPEC int SDLCALL
++SDL_HapticUnpause(SDL_Haptic *haptic)
++{
++    if (GetVirtualHaptic(haptic)) {
++        return 0;
++    }
++    return SDL3_ResumeHaptic(haptic) ? 0 : -1;
++}
++
++SDL_DECLSPEC int SDLCALL
++SDL_HapticSetGain(SDL_Haptic *haptic, int gain)
++{
++    if (GetVirtualHaptic(haptic)) {
++        (void)gain;
++        return 0;
++    }
++    return SDL3_SetHapticGain(haptic, gain) ? 0 : -1;
++}
++
++SDL_DECLSPEC int SDLCALL
++SDL_HapticSetAutocenter(SDL_Haptic *haptic, int autocenter)
++{
++    if (GetVirtualHaptic(haptic)) {
++        (void)autocenter;
++        return 0;
++    }
++    return SDL3_SetHapticAutocenter(haptic, autocenter) ? 0 : -1;
++}
++
++SDL_DECLSPEC int SDLCALL
++SDL_HapticRumbleInit(SDL_Haptic *haptic)
++{
++    if (GetVirtualHaptic(haptic)) {
++        return 0;
++    }
++    return SDL3_InitHapticRumble(haptic) ? 0 : -1;
++}
++
++SDL_DECLSPEC int SDLCALL
++SDL_HapticRumblePlay(SDL_Haptic *haptic, float strength, Uint32 length)
++{
++    VirtualRumbleHaptic *v = GetVirtualHaptic(haptic);
++    if (v) {
++        float clamped = strength < 0.0f ? 0.0f : (strength > 1.0f ? 1.0f : strength);
++        Uint16 mag = (Uint16)(clamped * 65535.0f + 0.5f);
++        Uint32 dur = (length == 0 || length > 60000) ? 60000 : length;
++        return ApplyVirtualRumble(v->joystick, mag, mag, dur) ? 0 : -1;
++    }
++    return SDL3_PlayHapticRumble(haptic, strength, length) ? 0 : -1;
++}
++
+ SDL_DECLSPEC int SDLCALL
++SDL_HapticRumbleStop(SDL_Haptic *haptic)
++{
++    VirtualRumbleHaptic *v = GetVirtualHaptic(haptic);
++    if (v) {
++        return ApplyVirtualRumble(v->joystick, 0, 0, 0) ? 0 : -1;
++    }
++    return SDL3_StopHapticRumble(haptic) ? 0 : -1;
++}
++
++SDL_DECLSPEC int SDLCALL
++SDL_HapticRunEffect(SDL_Haptic *haptic, int effect, Uint32 iterations)
++{
++    VirtualRumbleHaptic *v = GetVirtualHaptic(haptic);
++    if (v) {
++        Uint32 dur;
++        (void)effect;
++        (void)iterations;
++        dur = (v->length == 0 || v->length > 60000) ? 60000 : v->length;
++        return ApplyVirtualRumble(v->joystick, v->large_mag, v->small_mag, dur) ? 0 : -1;
++    }
++    return SDL3_RunHapticEffect(haptic, effect, iterations) ? 0 : -1;
++}
++
++SDL_DECLSPEC int SDLCALL
++SDL_HapticStopEffect(SDL_Haptic *haptic, int effect)
++{
++    VirtualRumbleHaptic *v = GetVirtualHaptic(haptic);
++    if (v) {
++        (void)effect;
++        return ApplyVirtualRumble(v->joystick, 0, 0, 0) ? 0 : -1;
++    }
++    return SDL3_StopHapticEffect(haptic, effect) ? 0 : -1;
++}
++
++SDL_DECLSPEC int SDLCALL
++SDL_HapticStopAll(SDL_Haptic *haptic)
++{
++    VirtualRumbleHaptic *v = GetVirtualHaptic(haptic);
++    if (v) {
++        return ApplyVirtualRumble(v->joystick, 0, 0, 0) ? 0 : -1;
++    }
++    return SDL3_StopHapticEffects(haptic) ? 0 : -1;
++}
++
++SDL_DECLSPEC SDL_GUID SDLCALL
++SDL_JoystickGetGUID(SDL_Joystick *joystick)
++{
++    SDL_GUID guid = SDL3_GetJoystickGUID(joystick);
++    if (joystick) {
++        SDL_JoystickID jid = SDL3_GetJoystickID(joystick);
++        guid = ComputeShimmedJoystickGUID(jid, joystick, guid);
++        FEZGuidCache_Set(jid, guid);
++    }
++    return guid;
++}
++
++SDL_DECLSPEC void SDLCALL
++SDL_PumpEvents(void)
++{
++    /* Flush any deferred dynamic GUID re-add events from the previous frame */
++    if (g_num_pending_readd > 0) {
++        int i;
++        SDL_JoystickID pending[FEZ_PENDING_READD_MAX];
++        int count = g_num_pending_readd;
++        for (i = 0; i < count; ++i) {
++            pending[i] = g_pending_readd[i];
++        }
++        g_num_pending_readd = 0;
++        SDL_NumJoysticks(); /* Refresh */
++        for (i = 0; i < count; ++i) {
++            int idx = GetIndexFromJoystickInstance(pending[i]);
++            if (idx >= 0) {
++                SDL2_Event add_ev;
++                SDL_memset(&add_ev, 0, sizeof(add_ev));
++                add_ev.type = SDL_EVENT_GAMEPAD_ADDED;
++                add_ev.cdevice.which = idx;
++                SDL_PushEvent(&add_ev);
++            }
++        }
++    }
++
++    SDL3_PumpEvents();
++
++    if (g_steam_input_inited) {
++        SteamInputBridge_RunFrame();
++    }
++}
++
++SDL_DECLSPEC int SDLCALL
+ SDL_SemWait(SDL_sem *sem)
+ {
+     SDL3_WaitSemaphore(sem);
