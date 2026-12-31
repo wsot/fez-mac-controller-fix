@@ -1,19 +1,20 @@
 ## Fez (Steam Version) Controller Fix
 
-These files restore modern **Xbox**, **PS4**, and **PS5** controller support (over Bluetooth or USB, including independent left/right motor rumble for vibration puzzles and native PlayStation button prompts) for FEZ on macOS.
+These files restore modern **Xbox**, **PS4**, **PS5**, **PS3**, and **Steam Input** controller support (over Bluetooth or USB, including independent left/right motor rumble for vibration puzzles and native PlayStation button prompts) for FEZ on macOS.
 
 ### Supported Controllers
 - **Xbox:** Xbox 360, Xbox One, Xbox Series X|S, and Elite controllers (Xbox button prompts)
 - **PlayStation:** PS4 (DualShock 4 v1/v2, Wireless Adapter, and licensed PS4 pads), PS5 (DualSense and DualSense Edge), and PS3 (DualShock 3) — automatically enables FEZ's PlayStation button prompts (`✕/○/□/△`, `L1/R1/L2/R2`, and `_SONY` How-To-Play / Sewer QR Cube textures)
   - *Note:* FEZ's light bar API (`SetGamePadLightBar`) is Linux-only inside `FNA.dll` (`/sys/class/leds/`) and is unchanged on macOS.
+- **Steam Input:** Works with Steam Input **enabled or disabled** — supports Steam Input controller remapping, Steam Controller, Steam Deck / Remote Play, automatic PlayStation/Xbox button prompts via `SteamVirtualGamepadInfo` and `ISteamInput`, and independent left/right motor vibration puzzles routed through `SteamInput001::TriggerVibration`
 
 ### What's Included
 The folder structure matches the inside of `FEZ.app`:
 
 - `Contents/MacOS/osx/libSDL3.dylib` — universal (`x86_64` + `arm64`) **SDL 3.4.22**
 - `Contents/MacOS/osx/libSDL2-2.0.0.dylib` — universal (`x86_64` + `arm64`) modified **sdl2-compat 2.32.76** with:
-  - A haptic-to-`SDL3_RumbleJoystick` bridge for FNA 16.11's legacy `SDL_Haptic*` vibration calls
-  - A legacy macOS GUID shim in `SDL_JoystickGetGUID()` so FNA 16.11 recognizes PS4/PS5 (`"4c05c405"`) and PS3 (`"4c056802"`) controllers for PlayStation button prompts
+  - A haptic-to-`SDL3_RumbleJoystick` bridge for FNA 16.11's legacy `SDL_Haptic*` vibration calls (plus a lazy `dlsym` `SteamInput001` bridge for macOS Steam Input vibration)
+  - A legacy macOS GUID shim in `SDL_JoystickGetGUID()` so FNA 16.11 recognizes PS4/PS5 (`"4c05c405"`) and PS3 (`"4c056802"`) controllers for PlayStation button prompts (including dynamic glyph refresh when Steam updates a virtual gamepad handle)
 - `Contents/MacOS/gamecontrollerdb.txt` — updated mappings from `SDL_GameControllerDB`
 
 ### Installation
@@ -40,8 +41,12 @@ The folder structure matches the inside of `FEZ.app`:
      "$HOME/Library/Application Support/Steam/steamapps/common/FEZ/FEZ.app/Contents/MacOS/osx/libSDL3.dylib"
    ```
 
-5. Disable Steam Input for FEZ so Steam doesn't interfere with native SDL controller handling:
-   - Right-click **FEZ** in Steam → **Properties** → **Controller** → select **Disable Steam Input**.
+### Steam Input
+The fix works out of the box with Steam Input **enabled** or **disabled**:
+- **Steam Input enabled:** Respects `SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD`, `SDL_GAMECONTROLLER_IGNORE_DEVICES` (preventing double inputs), and `SteamVirtualGamepadInfo`, resolves the underlying controller's PlayStation/Xbox button prompts (refreshing dynamically if Steam updates the virtual gamepad slot), and routes FEZ's independent left/right motor vibration puzzles through Steamworks `SteamInput001::TriggerVibration`.
+- **Steam Input disabled:** Uses direct native SDL3 HIDAPI / MFi / IOKit access.
+
+> **macOS Troubleshooting:** If Steam Input virtual controllers do not respond, check **System Settings → Privacy & Security → Input Monitoring** (and **Bluetooth**, if wireless) for **Steam**, or disable Steam Input for FEZ (**Properties → Controller → Disable Steam Input**) to use direct native SDL3 mode.
 
 ### Uninstalling / Reverting
 Restore the `.bak` files and remove `osx/libSDL3.dylib`:
